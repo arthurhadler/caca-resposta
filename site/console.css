@@ -776,15 +776,15 @@ body:not(.desligado) #arcade-vida { visibility: hidden; }
 #botao-gaveta { display: none; }
 @media (max-width: 700px), (max-height: 500px) {
   #botao-gaveta { display: inline-block; }
-  body.gaveta .tela-grande .cena > .painel:last-child {
+  body.gaveta.tela-grande .cena > .painel:last-child {
     display: block !important; position: fixed; z-index: 60; left: 0; right: 0; bottom: 0;
     max-height: 58vh; overflow-y: auto; margin: 0; border-radius: 12px 12px 0 0;
     box-shadow: 0 -6px 24px rgba(0,0,0,.55);
   }
-  body.gaveta .tela-grande .cena > .painel:last-child #caixa-pensamentos { display: block !important; max-height: none; }
+  body.gaveta.tela-grande .cena > .painel:last-child #caixa-pensamentos { display: block !important; max-height: none; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-  body.gaveta .tela-grande .cena > .painel:last-child { left: auto; top: 0; width: 46vw; max-height: none; border-radius: 12px 0 0 12px; }
+  body.gaveta.tela-grande .cena > .painel:last-child { left: auto; top: 0; width: 46vw; max-height: none; border-radius: 12px 0 0 12px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .tela-grande .rodape-jogo .controles { flex-direction: column; align-items: flex-start; gap: 4px; }
