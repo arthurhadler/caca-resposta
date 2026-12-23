@@ -9,6 +9,9 @@ Sete fases ensinam: pedir direito, usar ferramentas, não inventar resposta (alu
 - O progresso fica **só no seu navegador** (localStorage). Nada é enviado a servidor nenhum e não usamos cookies.
 - Feito com JavaScript puro, sem instalar nada: abra `index.html`, ou rode `python -m http.server` na pasta e acesse `http://localhost:8000`.
 
+## Testou o jogo?
+Conte como foi em [feedback.html](https://arthurhadler.github.io/caca-resposta/feedback.html): são 4 perguntas e você escolhe como enviar.
+
 ## Créditos
 Criado em equipe. Arthur é co-criador: ideias, testes e decisões de como o jogo ensina. Código, arte e música: as IAs Claude, GPT e Gemini. Testadores: (a preencher).
 

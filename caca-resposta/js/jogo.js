@@ -1943,7 +1943,7 @@
       const total = Object.keys(feitas).reduce(function (a, k) { return a + feitas[k]; }, 0);
       html = html.replace('<div class="cartao">', '<div class="cartao fim-de-jogo"><b>Você terminou o Caça-Resposta!</b>' +
         (total ? "<p>Total de estrelas: <b>" + total + " de " + (Object.keys(FASES).length * 3) + "</b> (o progresso fica só neste navegador).</p>" : "") +
-        "<p>Jogo feito para ensinar, de brincadeira, como uma IA pensa. Criado em equipe: o Arthur é co-criador (ideias, testes e decisões de como o jogo ensina) e as IAs Claude, GPT e Gemini fizeram o código e a arte. Conte para um amigo!</p></div><div class=\"cartao\">");
+        "<p>Jogo feito para ensinar, de brincadeira, como uma IA pensa. Criado em equipe: o Arthur é co-criador (ideias, testes e decisões de como o jogo ensina) e as IAs Claude, GPT e Gemini fizeram o código e a arte. Conte para um amigo!</p><p><a href=\"../feedback.html\" target=\"_blank\" rel=\"noopener\">Conte como foi o teste (2 minutos)</a></p></div><div class=\"cartao\">");
     }
     mostrarTela("final", html);
     Som.tocar("vitoria");
