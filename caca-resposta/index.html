@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caça-Resposta</title>
+  <link rel="stylesheet" href="estilo.css?v=36">
+</head>
+<body>
+<div id="aviso-celular" role="note">Este jogo funciona melhor no computador, com teclado. No celular ainda está em construção.</div>
+<style>#aviso-celular{display:none;position:fixed;left:0;right:0;top:0;z-index:9999;background:#ffd84a;color:#102335;font:600 14px/1.3 system-ui,sans-serif;padding:8px 12px;text-align:center}@media (max-width:700px),(pointer:coarse){#aviso-celular{display:block}}</style>
+
+  <header class="topo">
+    <h1>Caça-Resposta</h1>
+    <p class="etapa-missao" id="etapa-missao"></p>
+    <div class="missao">
+      <span class="rotulo" title="O pedido é o que a pessoa pediu para a IA (em inglês chamam de prompt).">Pedido</span>
+      <span id="pedido"></span>
+    </div>
+    <div class="linha-buscas">
+      <div class="buscas" id="buscas"></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="painel">
+      <h2>Rótulos dos blocos</h2>
+      <p class="explica">Blocos com plaquinha guardam informação. Os sem plaquinha são só entulho.</p>
+      <ul class="legenda" id="lista-legenda"></ul>
+      <p class="frente" id="frente">&nbsp;</p>
+      <h2 class="titulo-pistas">Pistas encontradas</h2>
+      <ol class="pistas" id="lista-pistas"></ol>
+    </aside>
+
+    <main class="palco">
+      <!-- Dicas do treino (só aparecem no treino) -->
+      <p class="dica-treino" id="dica" hidden></p>
+      <div class="tela-caixa">
+        <canvas id="tela" width="208" height="176" aria-label="Mapa do jogo"></canvas>
+        <!-- Balão de fala do bonequinho: segue ele pela tela. -->
+        <div class="balao" id="balao" role="status" aria-live="polite"><span id="balao-texto"></span></div>
+        <!-- Nuvem de pensamento: resumo de cada passo, em cima do bonequinho (o painel guarda o histórico). -->
+        <div class="nuvem" id="nuvem" aria-hidden="true"><span id="nuvem-texto"></span></div>
+        <!-- Janela da porta: montar a resposta e ver a reação de quem pediu. -->
+        <div class="janela" id="janela" hidden>
+          <div class="janela-caixa" id="janela-conteudo" role="dialog" aria-modal="true"></div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="painel">
+      <div class="titulo-pensamentos">
+        <h2>Pensamentos</h2>
+        <button class="botao-mini" id="botao-pensamentos" type="button" title="Atalho: tecla P">esconder</button>
+      </div>
+      <div id="caixa-pensamentos">
+        <p class="explica">O passo a passo do bonequinho, como uma IA faria (simulação simplificada).</p>
+        <ul class="pensamentos" id="lista-pensamentos"></ul>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="ajuda">
+    <div class="controles">
+      <button class="botao-mini" id="botao-pausa" type="button">⏸ Pausar (Esc)</button>
+      <button class="botao-mini" id="botao-som" type="button" aria-pressed="false">🔊 Som ligado (M)</button>
+      <button class="botao-mini" id="botao-musica" type="button" aria-pressed="true">♪ Música ligada (N)</button>
+    </div>
+    <p>Ande com as <b>setas</b> ou <b>W A S D</b>. <b>Espaço</b> coloca a bomba (gasta 1 busca). Entre na <b>porta</b> para entregar a resposta. <b>R</b> recomeça a missão. <b>T</b> pula o treino. <b>P</b> esconde ou mostra os pensamentos. <b>Esc</b> pausa. <b>M</b> liga ou desliga o som. <b>N</b> liga ou desliga a música.</p>
+    <p class="aviso" id="aviso"></p>
+  </footer>
+
+  <!-- Scripts comuns (sem type="module") para abrir com duplo clique, sem servidor. -->
+  <script src="js/fases.js?v=33"></script>
+  <script src="js/arte.js?v=18"></script>
+  <script src="js/bia.js?v=1"></script>
+  <script src="js/bia-corpo.js?v=1"></script>
+  <script src="js/chefe.js?v=1"></script>
+  <script src="js/esquecimento.js?v=1"></script>
+  <script src="js/guloso.js?v=1"></script>
+  <script src="js/arte-fase5.js?v=2"></script>
+  <script src="js/jogo.js?v=64"></script>
+</body>
+</html>

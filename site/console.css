@@ -1,0 +1,838 @@
+/* Caça-Resposta · site com o console Cuca-8.
+   Carregado DEPOIS do estilo.css do jogo: aqui só muda o layout e desenha o console.
+   O desenho base do console veio do rascunho do Codex (cuca8.html) e foi ajustado. */
+
+:root {
+  --coral: #ff8a5b;
+  --verde-agua: #3fe0c5;
+  --fundo: #0a1320;
+}
+
+body.modo-console {
+  display: block;
+  min-height: 100svh;
+  margin: 0;
+  padding: 10px 16px 16px;
+  background: var(--fundo);
+  overflow-x: hidden;
+}
+
+#estrelas { position: fixed; top: 0; left: 0; image-rendering: pixelated; pointer-events: none; z-index: 0; }
+
+/* ---------- A interface do jogo aparece depois do mergulho (ver o fim do arquivo) ---------- */
+.revela { transition: opacity 0.6s ease, transform 0.6s ease; }
+
+/* ---------- Barra de cima ---------- */
+.barra-jogo {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0 auto 10px;
+  max-width: 980px;
+}
+.barra-jogo .missao { font-size: 16px; padding: 6px 12px; }
+.barra-jogo .dica-treino { font-size: 14px; padding: 6px 12px; }
+
+/* ---------- Cena: painel | console | painel ---------- */
+.cena {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 250px auto 270px;
+  justify-content: center;
+  align-items: start;
+  gap: 28px;
+}
+.cena .painel { margin-top: 40px; max-height: calc(100svh - 190px); overflow-y: auto; }
+
+/* ---------- O console Cuca-8 ---------- */
+/* Largura que cabe na altura da janela (o console tem proporção ~ 1 : 1,36). */
+.console.palco {
+  display: block;
+  position: relative;
+  width: min(480px, calc((100svh - 262px) / 1.36), calc(100vw - 32px));
+  aspect-ratio: 360 / 490;
+  margin-top: 40px;
+  border-radius: 40% 40% 38% 38% / 20% 20% 24% 24%;
+  /* inclinação "3D" que segue o mouse (variáveis vêm do console.js) */
+  transform: translateY(var(--sobe, 0px)) rotate(var(--roll, 0deg)) perspective(1400px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.25s ease-out;
+  background: linear-gradient(110deg, #ffad7c 0%, #ff9465 22%, var(--coral) 56%, #ed744a 100%);
+  box-shadow: inset 3px 3px 2px #ffc39b, inset -5px -6px 0 #cd5d3b, inset -10px -9px 18px #de6b4644, 0 22px 45px #0007;
+  isolation: isolate;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.console::before { content: ""; position: absolute; inset: 8px; border: 1px solid #ffc29866; border-radius: inherit; pointer-events: none; }
+/* reflexo de luz que anda com a inclinação: dá a sensação de objeto de verdade */
+.console::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(circle at var(--bx, 30%) var(--by, 20%), #ffffff38 0%, #ffffff10 28%, transparent 55%);
+  mix-blend-mode: soft-light; z-index: 5;
+}
+/* desligado: flutua devagar no espaço, esperando alguém ligar */
+/* chegando do fundo do espaço quando a página abre (e quando volta do jogo) */
+.desligado .console.palco { animation: chegar 1.3s cubic-bezier(0.2, 0.9, 0.3, 1.15) both, flutuar 4.5s ease-in-out 1.3s infinite alternate; }
+@keyframes chegar {
+  from { scale: 0.12; opacity: 0; rotate: -28deg; translate: 0 -80px; }
+  60% { opacity: 1; }
+  to { scale: 1; opacity: 1; rotate: 0deg; translate: 0 0; }
+}
+@keyframes flutuar { from { translate: 0 0; } to { translate: 0 -10px; } }
+
+/* Anteninha com a lampadinha: a luz de ligado (igual à do bonequinho). */
+.antena { position: absolute; width: 9px; height: 35px; left: calc(50% - 4px); top: -29px; background: linear-gradient(90deg, #546977, #a3b2b5, #546977); z-index: -1; border-radius: 5px; }
+.lampada { position: absolute; width: 19px; height: 19px; border-radius: 50%; left: -5px; top: -9px; background: #718188; border: 3px solid #a6b0ac; box-shadow: inset 0 2px 3px #d3dbd766; transition: background 0.2s, box-shadow 0.2s; }
+.desligado .lampada { animation: chamar 1.8s ease-in-out infinite; }
+@keyframes chamar { 0%, 100% { background: #718188; box-shadow: none; } 50% { background: #2a7f71; box-shadow: 0 0 10px #3fe0c588; } }
+.ligado .lampada { background: var(--verde-agua); border-color: #a2f5dd; box-shadow: 0 0 12px var(--verde-agua), 0 0 30px #3fe0c566; }
+
+.console button { font-family: ui-monospace, Consolas, "Courier New", monospace; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; border: 0; }
+.console button:focus-visible { outline: 3px solid #efffff; outline-offset: 4px; }
+
+/* Chave deslizante OFF/ON, gravada no corpo, em cima à esquerda */
+.energia { position: absolute; top: 3.2%; left: 17%; display: flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 4px; background: transparent; color: #8a3f26; font-size: 9px; font-weight: 900; letter-spacing: 1px; z-index: 6; }
+.chave-trilho { position: relative; width: 34px; height: 12px; border-radius: 7px; background: #5c2a1a; box-shadow: inset 0 2px 3px #2a1008, 0 1px #ffc099; }
+.chave-pino { position: absolute; top: -2px; left: -1px; width: 16px; height: 16px; border-radius: 5px; background: linear-gradient(#41606d, #263e48); box-shadow: 0 2px 0 #12242c, inset 0 1px #6f8d98; transition: left 0.18s cubic-bezier(0.5, 1.6, 0.6, 1); }
+.energia[aria-pressed="true"] .chave-pino { left: 19px; background: linear-gradient(#5ff0d6, #2bb39c); box-shadow: 0 2px 0 #12524a, inset 0 1px #c8fff4; }
+.energia:hover .chave-trilho { box-shadow: inset 0 2px 3px #2a1008, 0 0 0 2px #ffd9c2; }
+.desligado .energia .chave-pino { animation: convidar 1.8s ease-in-out infinite; }
+@keyframes convidar { 0%, 70%, 100% { left: -1px; } 80% { left: 4px; } 90% { left: -1px; } }
+
+/* Vidro e tela (proporção do mapa: 13 x 11). */
+.vidro { position: absolute; top: 11%; left: 8%; width: 84%; padding: 10px; background: #263b44; border-radius: 22px; box-shadow: 0 2px 0 #ffc097, 0 -2px 3px #ba5139, inset 0 2px 4px #142731; }
+.visor { position: relative; aspect-ratio: 13 / 11; background: #050e18; border-radius: 6px; box-shadow: 0 0 0 2px #0d202c; line-height: normal; }
+#tela:focus { outline: none; }
+.modo-console #tela { display: block; width: 100%; height: 100%; border: 0; border-radius: 6px; background: #050e18; }
+
+/* Clarão ao ligar */
+.visor::after { content: ""; position: absolute; inset: 0; border-radius: 6px; background: #a8fff0; opacity: 0; pointer-events: none; z-index: 4; }
+.iniciando .visor::after { animation: acender 0.6s ease-out; }
+@keyframes acender { 0% { opacity: 0.9; } 100% { opacity: 0; } }
+.iniciando .abertura { animation: tv-ligando 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+@keyframes tv-ligando {
+  0% { transform: scale(0.9, 0.006); filter: brightness(4); }
+  45% { transform: scale(1, 0.02); filter: brightness(3); }
+  100% { transform: scale(1, 1); filter: brightness(1); }
+}
+/* linhas de varredura bem leves por cima da tela (charme de tela antiga) */
+.visor::before {
+  content: ""; position: absolute; inset: 0; border-radius: 6px; pointer-events: none; z-index: 1;
+  background: repeating-linear-gradient(to bottom, #00000022 0 1px, transparent 1px 3px);
+}
+
+/* Tela desligada: preta, com o convite para ligar. */
+.desligada { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 6px; background: #03080f; color: #b4d9e4; font: clamp(13px, 3.3cqw, 16px)/1.6 ui-monospace, Consolas, monospace; text-align: center; z-index: 3; transition: opacity 0.3s; }
+.desligada b { color: #9ac8cf; }
+.desligada span { animation: piscar-texto 1.4s steps(2, jump-none) infinite; }
+@keyframes piscar-texto { 0% { opacity: 1; } 100% { opacity: 0.6; } }
+.ligado .desligada { opacity: 0; pointer-events: none; }
+
+/* Abertura: nome datilografado por cima do jogo, depois some. */
+.abertura { position: absolute; inset: 0; border-radius: 6px; background: #071a2a; pointer-events: none; opacity: 0; z-index: 3; transition: opacity 0.4s; overflow: hidden; }
+.abertura.visivel { opacity: 1; }
+#abertura-arte { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+/* textos da cena de abertura (por cima do canvas) */
+.abertura p { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font-family: ui-monospace, Consolas, monospace; }
+.abertura-pedido { top: 5%; padding: 0 6%; font-size: clamp(11px, 2.6vw, 15px); font-weight: bold; color: #ffd23f; text-shadow: 2px 2px #081d31; }
+.abertura-pedido.titulo-final { top: 30%; font-size: clamp(22px, 5vw, 34px); color: #ddfff4; letter-spacing: -1px; }
+.abertura-legenda { bottom: 7%; padding: 0 6%; font-size: clamp(11px, 2.4vw, 14px); color: #e5f4f5; text-shadow: 1px 1px #081d31; }
+.abertura-legenda.titulo-final { bottom: 38%; font-size: 12px; letter-spacing: 3px; color: #9cd6da; }
+.abertura-pular { bottom: 1.5%; font-size: 9px; color: #5f7a86; text-align: right !important; padding-right: 3%; }
+/* O título final passa ao canvas; pedido e legenda seguem como texto HTML. */
+.abertura-pedido.titulo-final, .abertura-legenda.titulo-final {
+  width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%);
+}
+/* modo demonstração: "APERTE START" piscando, como nos jogos antigos */
+.abertura-pular.start { text-align: center !important; padding-right: 0; bottom: 18%; font-size: clamp(12px, 2.6vw, 16px); font-weight: bold; color: #ffd23f; letter-spacing: 3px; animation: piscar-start 1s steps(2, jump-none) infinite; }
+@keyframes piscar-start { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+
+.marca { position: absolute; top: 67%; width: 100%; text-align: center; font: 900 22px ui-monospace, Consolas, monospace; letter-spacing: -1px; color: #733721; text-shadow: 0 1px #ffc099; }
+
+/* Cruz direcional */
+.direcional { position: absolute; top: 72%; left: 8%; width: 132px; height: 132px; display: grid; grid-template: repeat(3, 44px) / repeat(3, 44px); filter: drop-shadow(0 4px 0 #a94d35); }
+.direcional button, .miolo { background: #263e48; color: #d4eaeb; }
+.direcional button { padding: 0; display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+.direcional button::before { content: ""; width: 0; height: 0; border: 6px solid transparent; border-bottom: 7px solid currentColor; transform: translateY(-3px); }
+.direcional .cima { grid-area: 1 / 2; border-radius: 9px 9px 0 0; }
+.direcional .esquerda { grid-area: 2 / 1; border-radius: 9px 0 0 9px; }
+.direcional .esquerda::before { transform: rotate(-90deg) translateY(-3px); }
+.direcional .direita { grid-area: 2 / 3; border-radius: 0 9px 9px 0; }
+.direcional .direita::before { transform: rotate(90deg) translateY(-3px); }
+.direcional .baixo { grid-area: 3 / 2; border-radius: 0 0 9px 9px; }
+.direcional .baixo::before { transform: rotate(180deg) translateY(-3px); }
+.miolo { grid-area: 2 / 2; display: grid; place-items: center; }
+.miolo::after { content: ""; width: 15px; height: 15px; border-radius: 50%; box-shadow: inset 0 2px 3px #132831; }
+
+/* Botões A e B */
+.acoes { position: absolute; top: 72.5%; right: 8%; display: flex; gap: 12px; align-items: center; }
+.acao { width: 54px; height: 54px; border-radius: 50%; font-size: 21px; font-weight: bold; background: #843b38; color: #fff0e0; box-shadow: inset 0 2px #b65c50, 0 5px 0 #a94d35, 0 0 0 4px #d46a47; }
+.acao-b { margin-top: 38px; }
+.acao-a { background: #253f49; box-shadow: inset 0 2px #4b6570, 0 5px 0 #a94d35, 0 0 0 4px #d46a47; }
+
+/* Select e Start: embaixo, no meio, longe da cruz */
+.sistema { position: absolute; bottom: 4.5%; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; }
+.sistema button { min-width: 56px; min-height: 40px; padding: 0 4px; color: #63301f; background: transparent; font-size: 11px; font-weight: bold; }
+.sistema button::before { content: ""; display: block; width: 38px; height: 11px; border-radius: 9px; margin: 0 auto 5px; background: #314953; box-shadow: inset 0 2px #5f7073, 0 3px #b5593b; }
+
+/* Botão apertado (mouse, toque ou teclado) */
+.pressionado, .direcional button:active { background: var(--verde-agua) !important; color: #10363b !important; box-shadow: inset 0 3px 5px #143c4844 !important; transform: translateY(2px); }
+.sistema button.pressionado { background: transparent !important; }
+.sistema button.pressionado::before { background: var(--verde-agua); box-shadow: inset 0 2px #1c8e81; }
+
+/* Alto-falante: dentro do corpo, canto de baixo à direita */
+.alto-falante { position: absolute; right: 13%; bottom: 9%; display: grid; grid-template-columns: repeat(4, 3px); gap: 5px; transform: rotate(-32deg); }
+.alto-falante i { width: 3px; height: 3px; background: #9b482f; border-radius: 50%; box-shadow: 0 1px #ffc08d; }
+
+/* ---------- Rodapé ---------- */
+.rodape-jogo { position: relative; z-index: 1; text-align: center; font-size: 13px; color: #9aadb9; margin-top: 14px; }
+.rodape-jogo p { margin: 4px 0; }
+.rodape-jogo b { color: #d8e8e9; }
+
+/* Balões dentro da tela: acima da tela de abertura não, abaixo dela sim */
+.modo-console .balao, .modo-console .nuvem { z-index: 2; }
+
+/* ---------- Telas menores: painéis embaixo do console (o celular vem na etapa 3) ---------- */
+@media (max-width: 1100px) {
+  .cena { grid-template-columns: minmax(0, 480px); }
+  .cena .painel { margin-top: 0; max-height: none; }
+  .cena .console { order: -1; justify-self: center; }
+}
+@media (max-height: 700px) {
+  .marca { font-size: 19px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Pista recém-coletada: brilho de borda nítido, sem desfoque nem deslocamento. */
+#lista-pistas .pista-nova {
+  border-radius: 3px;
+  box-shadow: inset 3px 0 #ffd23f;
+  animation: destacar-pista 1.2s steps(6, end) both;
+}
+@keyframes destacar-pista {
+  from { background: rgb(255 210 63 / 38%); color: #ffd23f; box-shadow: inset 3px 0 #ffd23f; }
+  to { background: transparent; color: inherit; box-shadow: inset 3px 0 transparent; }
+}
+/* Com movimento reduzido, a regra global remove a animação;
+   a borda fica estática até o jogo encerrar o destaque após um segundo. */
+
+/* ---------- Mergulho: depois de ligar, a tela cresce e o jogo abre grande ---------- */
+.cena > .painel:first-child { grid-column: 1; grid-row: 1; }
+.cena > .console, .cena > .palco-grande { grid-column: 2; grid-row: 1; }
+.cena > .painel:last-child { grid-column: 3; grid-row: 1; }
+.palco-grande { display: none; margin-top: 4px; }
+.palco-grande .tela-caixa { position: relative; line-height: 0; }
+/* moldura da tela grande: rebaixo escuro, aro do console, filete de luz e um selinho coral */
+.palco-grande #tela { border-radius: 2px; box-shadow: 0 0 0 2px #05070f, 0 0 0 6px #253f49, 0 0 0 7px #536b7a, 0 12px 36px #0009, 0 0 60px #3fe0c514; }
+.palco-grande .tela-caixa::after { content: ""; position: absolute; top: -12px; left: 18px; width: 16px; height: 6px; border-radius: 1px; background: #ff8a5b; box-shadow: 0 1px 0 #c9603b; }
+.tela-grande .palco-grande { display: flex; justify-content: center; }
+.tela-grande .cena { grid-template-columns: 250px minmax(0, 1fr) 270px; max-width: 1500px; margin: 0 auto; }
+.tela-grande .console { display: none; }
+.tela-grande .cena .painel { margin-top: 4px; }
+
+/* A interface do jogo (barra, painéis) só aparece na tela grande. */
+body:not(.tela-grande) .revela { opacity: 0; transform: translateY(8px); pointer-events: none; }
+/* Console desligado: a janela da porta (se estiver aberta) fica escondida até voltar. */
+.desligado .janela { display: none !important; }
+
+/* durante o mergulho, o console cresce na direção da câmera */
+.console.mergulhando { transition: transform 0.85s cubic-bezier(0.7, 0, 0.25, 1), opacity 0.25s 0.6s; z-index: 10; }
+
+@media (max-width: 1100px) {
+  .cena > .painel:first-child, .cena > .console, .cena > .palco-grande, .cena > .painel:last-child { grid-column: 1; grid-row: auto; }
+  .tela-grande .cena { grid-template-columns: minmax(0, 1fr); }
+  .tela-grande .palco-grande { order: -1; }
+}
+
+/* ---------- Ligar com peso: a lampadinha carrega, o console comprime, CLUNK e recuo ---------- */
+.console.carregando { animation: carregar 0.45s ease-in forwards; }
+@keyframes carregar { from { scale: 1 1; } to { scale: 0.97 1.025; } }
+.console.carregando .lampada { animation: carga 0.45s ease-in forwards; }
+@keyframes carga { from { background: #718188; box-shadow: none; } to { background: #b9fff2; box-shadow: 0 0 22px #3fe0c5, 0 0 50px #3fe0c5aa; } }
+.console.impacto { animation: recuo 0.4s cubic-bezier(0.3, 1.8, 0.5, 1); }
+@keyframes recuo { 0% { scale: 1.045 0.96; } 100% { scale: 1 1; } }
+
+/* ---------- Créditos rolando na tela (ciclo de demonstração) ---------- */
+.abertura-creditos { position: absolute; inset: 0; overflow: hidden; border-radius: 6px; background: #071a2a; z-index: 2; }
+.abertura-creditos[hidden] { display: none; }
+.abertura-creditos .rolo { position: absolute; left: 0; right: 0; top: 0; animation: rolar-creditos 16s linear forwards; }
+@keyframes rolar-creditos { from { transform: translateY(var(--altura-tela, 300px)); } to { transform: translateY(-100%); } }
+.abertura-creditos p { position: static !important; margin: 0 0 14px !important; text-align: center; font: 12px/1.5 ui-monospace, Consolas, monospace; color: #e5f4f5; }
+.abertura-creditos p span { display: block; font-size: 9px; letter-spacing: 2px; color: #ffd23f; }
+.abertura-creditos .cred-titulo { font-size: 18px; font-weight: bold; color: #3fe0c5; letter-spacing: 1px; }
+.abertura-creditos .cred-sub { font-size: 10px; color: #9cd6da; }
+
+/* ---------- Corpo 3D renderizado no Blender (arte-3d/cuca8_modelo.py) ----------
+   A imagem cobre x de -0,1 a 3,7 e y de -0,4 a 5,0 (o console tem 3,6 x 4,9 unidades).
+   Os botões e a tela continuam em HTML por cima: transparentes, só para clicar e acender. */
+.console.palco.com-render {
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 22px 30px #0009);
+}
+.console.com-render::before {
+  inset: auto;
+  top: -8.163%;
+  left: -2.778%;
+  width: 105.556%;
+  height: 110.204%;
+  border: 0;
+  border-radius: 0;
+  background: url("arte/console-frente.webp") no-repeat center / 100% 100%;
+  z-index: 0;
+}
+.console.com-render::after { inset: 3%; }
+.com-render .vidro { background: transparent; box-shadow: none; }
+.com-render .marca, .com-render .alto-falante, .com-render .miolo { visibility: hidden; }
+.com-render .antena { background: transparent; }
+.com-render .direcional { filter: none; }
+.com-render .direcional button, .com-render .acao, .com-render .sistema button::before { background: transparent; box-shadow: none; }
+.com-render .direcional button::before { opacity: 0; }
+.com-render .acao { color: #fff0e0cc; font-size: 15px; }
+.com-render .acao-a, .com-render .acao-b { background: transparent; box-shadow: none; }
+.com-render .sistema button { color: transparent; }
+/* apertado: brilho verde-água por cima do botão desenhado */
+.com-render .pressionado, .com-render .direcional button:active {
+  background: #3fe0c566 !important;
+  box-shadow: 0 0 14px #3fe0c5aa !important;
+  transform: none;
+}
+.com-render .sistema button.pressionado { background: transparent !important; box-shadow: none !important; }
+.com-render .sistema button.pressionado::before { background: #3fe0c588 !important; box-shadow: 0 0 10px #3fe0c5 !important; }
+
+/* Tamanhos proporcionais à largura do console (1 px do desenho = 100/480 cqw),
+   para os botões HTML ficarem sempre em cima dos botões do render. */
+.console.com-render { container-type: inline-size; }
+.com-render .direcional { width: 27.5cqw; height: 27.5cqw; grid-template: repeat(3, 9.1667cqw) / repeat(3, 9.1667cqw); }
+.com-render .direcional button { min-width: 0; min-height: 0; }
+.com-render .acoes { gap: 2.5cqw; }
+.com-render .acao { width: 11.25cqw; height: 11.25cqw; min-width: 0; min-height: 0; font-size: 3.1cqw; }
+.com-render .acao-b { margin-top: 7.917cqw; }
+.com-render .sistema { gap: 2.083cqw; }
+.com-render .sistema button { min-width: 11.667cqw; min-height: 8.333cqw; padding: 0; }
+.com-render .sistema button::before { width: 7.917cqw; height: 2.292cqw; margin-bottom: 1cqw; }
+.com-render .antena { width: 1.875cqw; height: 7.292cqw; left: calc(50% - 0.9375cqw); top: -6.042cqw; }
+.com-render .lampada { width: 3.958cqw; height: 3.958cqw; left: calc(50% - 1.979cqw); top: -1.875cqw; border-width: 0.6cqw; }
+.com-render .energia { font-size: 1.9cqw; gap: 1cqw; min-height: 6cqw; }
+.com-render .chave-trilho { width: 7.083cqw; height: 2.5cqw; }
+.com-render .chave-pino { width: 3.333cqw; height: 3.333cqw; top: -0.417cqw; }
+.com-render .energia[aria-pressed="true"] .chave-pino { left: 3.958cqw; }
+
+/* Controles de toque abaixo do mapa; o desktop conserva a apresentação atual. */
+.controles-grandes { display: none; }
+.tela-grande .palco-grande { flex-direction: column; align-items: center; gap: 24px; }
+.janela-caixa button:focus-visible, .janela-caixa summary:focus-visible,
+.console button:focus-visible, .controles-grandes button:focus-visible {
+  outline: 2px solid #ffd23f; outline-offset: 2px;
+}
+
+@media (max-width: 700px), (pointer: coarse) {
+  .controles-grandes {
+    display: grid; grid-template-columns: 132px 1fr;
+    align-items: center; gap: 16px; width: 100%; max-width: 320px;
+    padding: 16px 8px; box-sizing: border-box;
+    background: #102335; border: 2px solid #05070f;
+    box-shadow: inset 1px 1px #536b7a, 0 3px #05070f;
+  }
+  .controles-grandes .direcional {
+    position: static; width: 132px; height: 132px;
+    grid-template: repeat(3, 44px) / repeat(3, 44px);
+    filter: none;
+  }
+  .controles-grandes .acoes { position: static; justify-self: end; gap: 12px; }
+  .controles-grandes .acao-b { margin-top: 0; }
+  .controles-grandes .sistema {
+    position: static; transform: none; grid-column: 1 / -1; justify-content: center;
+  }
+  .controles-grandes button {
+    min-width: 44px; min-height: 44px; border: 0; cursor: pointer;
+    font-family: Consolas, "Courier New", monospace;
+    touch-action: none; user-select: none;
+  }
+  .controles-grandes .acao { width: 48px; height: 48px; font-size: 20px; }
+  .controles-grandes .sistema button { color: #f4f4f4; font-size: 14px; }
+
+  /* No console pequeno, os alvos ficam abaixo do corpo 3D, sem sobreposição. */
+  .cena .console.com-render { margin-bottom: 232px; min-width: 280px; }
+  .console.com-render .direcional {
+    top: calc(100% + 16px); left: 0; width: 132px; height: 132px;
+    grid-template: repeat(3, 44px) / repeat(3, 44px);
+  }
+  .console.com-render .direcional button { min-width: 44px; min-height: 44px; background: #253f49; }
+  .console.com-render .direcional button::before { opacity: 1; }
+  .console.com-render .miolo { visibility: visible; }
+  .console.com-render .acoes { top: calc(100% + 56px); right: 0; gap: 12px; }
+  .console.com-render .acao {
+    width: 48px; height: 48px; min-width: 44px; min-height: 44px;
+    font-size: 20px; background: #253f49;
+  }
+  .console.com-render .acao-b { margin-top: 0; background: #843b38; }
+  .console.com-render .sistema { top: calc(100% + 164px); bottom: auto; gap: 16px; }
+  .console.com-render .sistema button { min-width: 64px; min-height: 44px; color: #f4f4f4; font-size: 14px; }
+  .console.com-render .sistema button::before { width: 38px; height: 11px; background: #314953; }
+  .console.com-render .energia { min-width: 44px; min-height: 44px; }
+  .barra-jogo button, .painel button, .janela-caixa button, .janela-caixa summary {
+    min-width: 44px; min-height: 44px;
+  }
+}
+
+/* Celular com a tela grande: cabeçalho e controles compactos para o mapa ganhar espaço. */
+@media (max-width: 700px) {
+  body.modo-console.tela-grande { padding: 6px 3px 12px; }
+  .barra-jogo { gap: 4px; margin-bottom: 6px; }
+  .barra-jogo .etapa-missao { display: none; }
+  .barra-jogo .missao { font-size: 13px; padding: 4px 8px; gap: 8px; }
+  .barra-jogo .dica-treino { font-size: 12px; padding: 4px 8px; }
+  .barra-jogo .linha-buscas { gap: 4px; }
+  .barra-jogo .controles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 100%; }
+  .barra-jogo .controles .botao-mini { font-size: 11px; line-height: 1.15; padding: 2px 3px; min-width: 0; min-height: 44px; }
+  .tela-grande .palco-grande { gap: 12px; }
+  .controles-grandes { grid-template-columns: 132px 1fr; gap: 6px 12px; padding: 8px; max-width: 300px; }
+  .controles-grandes .sistema { gap: 12px; }
+  .controles-grandes .sistema button { min-height: 40px; }
+}
+
+
+/* ---------- Giro do console (giro.js): a imagem de pose troca a frente; o HTML some enquanto gira ---------- */
+.console.girando { transition: none; }
+.console.com-render.girando::before {
+  visibility: hidden;                         /* a imagem decodificada assume a frente inteira */
+}
+.console.girando .energia, .console.girando .vidro, .console.girando .antena,
+.console.girando .direcional, .console.girando .acoes, .console.girando .sistema { visibility: hidden; }
+
+/* ---------- Convite de arcade abaixo do console ---------- */
+.ligar-arcade { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+body:not(.desligado) .ligar-arcade { display: none; }
+.ligar-botao {
+  font: 700 15px/1.2 ui-monospace, Consolas, "Courier New", monospace; letter-spacing: 1px;
+  min-height: 44px; padding: 8px 18px; cursor: pointer; color: #f4f4f4; background: #102335;
+  border: 0; border-radius: 3px;
+  box-shadow: 0 0 0 2px #05070f, 0 0 0 4px #253f49, 0 0 0 5px #536b7a, 0 4px 0 5px #05070f;
+}
+.ligar-botao .pisca { color: #ffd23f; animation: piscar-start 2.7s steps(1, end) 3 both; }
+@keyframes piscar-start { 0% { opacity: 1; } 33% { opacity: 0.45; } 66% { opacity: 1; } }
+.ligar-botao:hover { background: #17324a; }
+.ligar-botao:focus-visible, .inclinar:focus-visible { outline: 2px solid #ffd23f; outline-offset: 3px; }
+.inclinar { min-height: 44px; padding: 6px 12px; font: 13px/1.3 ui-monospace, Consolas, monospace; color: #b4d9e4; background: transparent; border: 1px dashed #536b7a; border-radius: 3px; cursor: pointer; }
+.inclinar[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .ligar-botao .pisca { animation: none; } }
+
+/* ---------- Dia 6: gabinete decorativo exclusivo da entrada ----------
+   Camada 0, atrás da cena (1) e do botão (20); nenhum espaço no layout.
+   Fundo e varredura são irmãos do letreiro, nunca camadas sobre o texto. */
+.entrada-arcade, .entrada-arcade * { pointer-events: none; }
+.entrada-arcade {
+  position: fixed; inset: 12px max(12px, calc((100vw - 980px) / 2));
+  z-index: 0; opacity: 0; transition: opacity 200ms ease;
+}
+.desligado .entrada-arcade { opacity: 1; }
+.arcade-fundo {
+  position: absolute; inset: 12px; overflow: hidden;
+  /* O céu fica nas bordas; o centro preserva o fundo de pistas existente. */
+  box-shadow: inset 12px 0 #071a2a, inset -12px 0 #071a2a;
+}
+.arcade-fundo::after {
+  content: ""; position: absolute; inset: 0; opacity: 0.04;
+  background: repeating-linear-gradient(to bottom, #b4d9e4 0 1px, transparent 1px 4px);
+}
+.arcade-grade {
+  position: absolute; left: -50%; right: -50%; bottom: 0; height: 33.333%;
+  opacity: 0.18; transform-origin: center bottom;
+  transform: perspective(240px) rotateX(55deg);
+  background-image: repeating-linear-gradient(to right, #1e4a63 0 1px, transparent 1px 64px),
+    repeating-linear-gradient(to top, #1e4a63 0 1px, transparent 1px 28px);
+}
+.arcade-gabinete {
+  position: absolute; inset: 0; border: 4px solid #253f49;
+  box-shadow: inset 0 0 0 2px #536b7a, inset 0 0 0 4px #05070f;
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 6px,
+    calc(100% - 6px) 6px, calc(100% - 6px) 12px, 100% 12px,
+    100% calc(100% - 12px), calc(100% - 6px) calc(100% - 12px),
+    calc(100% - 6px) calc(100% - 6px), calc(100% - 12px) calc(100% - 6px),
+    calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 6px),
+    6px calc(100% - 6px), 6px calc(100% - 12px), 0 calc(100% - 12px),
+    0 12px, 6px 12px, 6px 6px, 12px 6px);
+}
+.arcade-travessa {
+  position: absolute; top: 4px; left: 8px; right: 8px; height: 48px;
+  display: grid; place-items: center; background: #102335;
+  border-bottom: 4px solid #253f49;
+  box-shadow: 0 2px #536b7a, 0 4px #05070f;
+}
+.arcade-letreiro {
+  color: #b4d9e4; font: 700 16px/24px Consolas, "Courier New", monospace;
+}
+#arcade-titulo { display: block; width: 156px; height: 16px; image-rendering: pixelated; }
+#arcade-titulo[hidden], #arcade-titulo-alternativo[hidden] { display: none; }
+.arcade-selo { position: absolute; top: 76px; width: 6px; height: 20px; background: #ff8a5b; }
+.arcade-selo-esquerdo { left: 8px; }
+.arcade-selo-direito { right: 8px; }
+/* Reutiliza a chamada e o botão existentes: 900 ms por patamar, três ciclos. */
+.desligado .ligar-botao .pisca { animation: arcade-chamada 1.8s steps(1, end) 3; opacity: 1; }
+@keyframes arcade-chamada { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+body:not(.desligado) .entrada-arcade * { animation: none; }
+@media (max-width: 700px) {
+  .entrada-arcade { inset: 6px 2px; }
+  .arcade-fundo { inset: 10px 8px; box-shadow: none; }
+  .arcade-travessa { left: 4px; right: 4px; height: 40px; }
+  .arcade-selo { width: 3px; height: 12px; }
+  .arcade-selo-esquerdo { left: 2px; }
+  .arcade-selo-direito { right: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entrada-arcade, .entrada-arcade * { animation: none !important; transition: none !important; }
+  .desligado .ligar-botao .pisca { animation: none; opacity: 1; }
+}
+
+
+/* A linha de teclas só aparece durante o jogo (não disputa lugar com o PRESS START). */
+.desligado .guia { visibility: hidden; }
+
+/* ---------- Dia 7: vida em pixels, somente atrás da entrada desligada ---------- */
+#arcade-vida {
+  position: absolute; top: 0; left: 0; display: block;
+  pointer-events: none; image-rendering: pixelated;
+}
+body:not(.desligado) #arcade-vida { visibility: hidden; }
+
+/* Celular: antes de ligar, os controles de toque ficam escondidos (não ligam sem querer nem colidem com o PRESS START). */
+@media (max-width: 700px), (pointer: coarse) {
+  .desligado .console.com-render .direcional, .desligado .console.com-render .acoes, .desligado .console.com-render .sistema { visibility: hidden; }
+  .desligado .cena .console.com-render { margin-bottom: 0; }
+  .ligar-botao { font-size: 13px; padding: 8px 12px; }
+}
+/* Arrastar para girar: o dedo/mouse manda no console. */
+.desligado .console.palco { cursor: grab; }
+.desligado .console.palco:active { cursor: grabbing; }
+
+/* ---------- Dia 8: um palco construído para o Cuca-8 ---------- */
+.desligado .entrada-arcade {
+  inset: auto; left: 50%; top: var(--entrada-top, 70px);
+  width: min(calc(100vw - 24px), var(--entrada-largura, 660px));
+  height: var(--entrada-altura, 550px); transform: translateX(-50%);
+}
+.desligado .arcade-fundo { inset: 12px; box-shadow: none; }
+.desligado .arcade-gabinete {
+  border-color: #253f49;
+  background: linear-gradient(to right, #102335 0 12px, transparent 12px calc(100% - 12px), #102335 calc(100% - 12px));
+}
+.desligado .arcade-travessa {
+  left: 50%; right: auto; transform: translateX(-50%);
+  width: min(360px, calc(100% - 40px)); height: 48px;
+  border: 2px solid #253f49;
+}
+.desligado #arcade-titulo { width: 312px; height: 32px; max-width: 100%; object-fit: contain; }
+.desligado .arcade-grade {
+  left: -40%; right: -40%; height: 25%; opacity: .42;
+  border-top: 2px solid #536b7a; background-color: #142b3d;
+}
+.arcade-contato {
+  position: absolute; left: 50%; bottom: 24px; width: 48%; height: 12px;
+  transform: translateX(-50%); background: #081723;
+  box-shadow: 8px 4px #081723, -8px 4px #081723;
+}
+.desligado .ligar-arcade {
+  left: var(--convite-x, 72%); top: var(--convite-y, 70%); bottom: auto;
+  transform: none; width: 232px; align-items: stretch; gap: 16px;
+}
+.desligado .ligar-botao { min-height: 52px; font-size: 14px; line-height: 20px; white-space: normal; }
+.desligado .ligar-botao .pisca { animation: none; opacity: 1; }
+.desligado .ligar-botao:hover { background: #142b3d; }
+.arcade-arraste { display: flex; align-items: center; gap: 12px; color: #b4d9e4; font: 14px/20px Consolas, "Courier New", monospace; }
+.arcade-mao { flex: none; color: #b4d9e4; }
+.arcade-seta {
+  position: absolute; left: -48px; top: 16px; width: 32px; height: 20px;
+  background: #ffd23f; pointer-events: none;
+  clip-path: polygon(0 40%, 12.5% 40%, 12.5% 20%, 25% 20%, 25% 0, 37.5% 0, 37.5% 40%, 100% 40%, 100% 60%, 37.5% 60%, 37.5% 100%, 25% 100%, 25% 80%, 12.5% 80%, 12.5% 60%, 0 60%);
+}
+.arcade-estrelas { position: absolute; inset: -24px; opacity: .28; }
+.estrelas-distantes { background-image: radial-gradient(#b4d9e4 1px, transparent 1px); background-size: 83px 97px; }
+.estrelas-medias { background-image: radial-gradient(#7893a2 1px, transparent 1px); background-size: 137px 113px; background-position: 23px 41px; opacity: .38; }
+.estrelas-proximas { background-image: radial-gradient(#b4d9e4 1px, transparent 1px); background-size: 191px 157px; background-position: 71px 19px; opacity: .5; }
+/* Sem animações CSS novas: todos os movimentos usam o laço de entrada-vida.js. */
+body:not(.desligado) .arcade-estrelas { visibility: hidden; }
+@media (max-width: 1000px) {
+  .desligado .cena > .painel { display: none; }
+  .desligado .ligar-arcade {
+    position: relative; grid-column: 1 / -1; grid-row: auto;
+    left: auto; top: auto; bottom: auto; justify-self: center;
+    margin: 24px 0 12px; width: min(280px, calc(100vw - 48px));
+  }
+  .arcade-seta { left: calc(50% - 16px); top: -30px; transform: rotate(90deg); }
+  .arcade-arraste { justify-content: center; }
+}
+@media (max-width: 700px) {
+  .desligado .arcade-travessa { height: 40px; }
+  .desligado .arcade-grade { height: 18%; opacity: .28; }
+  .estrelas-medias, .estrelas-proximas { display: none; }
+  .desligado .ligar-arcade { margin-top: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arcade-estrelas { transform: none !important; }
+}
+
+/* ---------- Sem moldura (decisão do Arthur e do diretor de arte, 01/12): o título flutua e o fundo inteiro é a cena ---------- */
+.arcade-gabinete { border: 0; box-shadow: none; clip-path: none; }
+.arcade-selo { display: none; }
+.arcade-travessa { left: 0; right: 0; top: 22px; background: transparent; border: 0; box-shadow: none; }
+#arcade-titulo { width: 312px; height: 32px; }
+.arcade-fundo { inset: 0; box-shadow: none; }
+
+/* O palco da entrada ocupa a tela inteira (o fundo vivo anima tudo); título e sombra seguem o console. */
+.desligado .entrada-arcade { inset: 0; left: 0; top: 0; width: 100vw; height: 100vh; transform: none; }
+.desligado .arcade-fundo { inset: 0; }
+.desligado .arcade-travessa { top: calc(var(--entrada-top, 70px) + 6px); }
+.desligado .arcade-contato { bottom: auto; top: calc(var(--entrada-top, 70px) + var(--entrada-altura, 550px) - 36px); }
+
+
+/* ---------- Dia 9: céu e horizonte em pixels, palco inteiro sem moldura ---------- */
+.desligado .arcade-gabinete {
+  border: 0; background: none; box-shadow: none; clip-path: none;
+}
+.desligado .arcade-travessa {
+  border: 0; background: none; box-shadow: none;
+}
+/* A grade e as estrelas agora são rasterizadas no canvas com os mesmos recortes
+   do console, título, botão e dica. Uma só grade, sem perspectiva suavizada. */
+.desligado .arcade-grade, .desligado .arcade-estrelas { display: none; }
+.desligado .arcade-fundo::after { display: none; }
+.desligado #arcade-vida {
+  image-rendering: pixelated; pointer-events: none; opacity: 1;
+}
+body:not(.desligado) #arcade-vida { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .desligado #arcade-vida { animation: none; transition: none; }
+}
+@media (max-width: 1000px) {
+  /* Respiro de 54 px para a lua inteira e o patamar do mascote acima da UI.
+     Console e convite conservam tamanho, controles e ordem no fluxo. */
+  .desligado .console.palco { margin-top: 94px; }
+}
+
+/* A dica de arrastar fica legível sobre a cidade do fundo. */
+.desligado .arcade-arraste { background: #071a2ae6; padding: 6px 10px 6px 6px; box-shadow: 0 0 0 2px #05070f; }
+
+/* Fase 2: ferramentas, memória datada e trava (paleta da bíblia de arte). */
+.menu-ferramentas { display: grid; gap: 8px; margin: 16px 0; }
+.menu-ferramentas button {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px;
+  padding: 12px; border: 2px solid #05070f; border-radius: 2px;
+  background: #102335; color: #f4f4f4; box-shadow: inset 1px 1px #7893a2, 0 3px #081723;
+  font: 16px/24px Consolas, "Courier New", monospace; text-align: left; cursor: pointer;
+}
+.menu-ferramentas button:focus-visible { outline: 2px solid #ffd23f; outline-offset: 2px; }
+.menu-ferramentas button:active { transform: translateY(2px); box-shadow: inset 1px 1px #7893a2; }
+.selo-memoria {
+  display: inline-block; padding: 2px 6px; margin: 4px 0; border: 2px solid #ffd23f;
+  background: #102335; color: #ffd23f; font: bold 14px/20px Consolas, "Courier New", monospace;
+}
+.cadeado { display: inline-block; width: 12px; height: 10px; border: 2px solid #ffd23f; position: relative; margin: 5px 2px 0; }
+.cadeado::before { content: ""; position: absolute; width: 6px; height: 6px; border: 2px solid #ffd23f; left: 1px; top: -8px; }
+@media (prefers-reduced-motion: reduce) { .menu-ferramentas button:active { transform: none; } }
+
+/* Fase 3 e cortes de texto: elementos novos, sem alterar a entrada. */
+.icone-pixel { width: 21px; height: 21px; flex: none; vertical-align: middle; shape-rendering: crispEdges; }
+.selo-fonte { display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px; margin: 4px 0; border: 2px solid #ff8a5b; background: #102335; color: #ff8a5b; font: bold 14px/20px Consolas, monospace; }
+.selo-pensamento { display: inline-block; border: 1px solid currentColor; padding: 0 4px; margin-right: 6px; font-size: 14px; }
+.menu-ferramentas button .icone-pixel { width: 28px; height: 28px; image-rendering: pixelated; }
+.dica-ferramenta { display: block; font: 14px/20px Consolas, monospace; visibility: hidden; }
+.menu-ferramentas button:hover .dica-ferramenta, .menu-ferramentas button:focus .dica-ferramenta { visibility: visible; }
+.decisoes-fase3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.decisoes-fase3 button { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px; background: #102335; color: #f4f4f4; border: 2px solid #ff8a5b; font: bold 16px/24px Consolas, monospace; cursor: pointer; }
+.decisoes-fase3 .honesta { border-color: #3fe0c5; }
+.decisoes-fase3 button:focus-visible { outline: 2px solid #ffd23f; outline-offset: 3px; }
+.decisoes-fase3 .inventar { animation: convite-inventar 1.6s steps(2, end) infinite; }
+.premio-medalha { display: flex; align-items: center; gap: 12px; color: #ffd23f; font-weight: bold; }
+.premio-medalha .icone-pixel { width: 42px; height: 42px; animation: medalha-boba 400ms steps(2, end) 2; }
+.comparacao-fase3 .lado { display: flex; flex-direction: column; gap: 8px; }
+@keyframes convite-inventar { 50% { border-color: #7893a2; } }
+@keyframes medalha-boba { 50% { transform: translateY(-4px) rotate(8deg); } }
+@media (max-width: 700px) { .decisoes-fase3 { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .decisoes-fase3 .inventar, .premio-medalha .icone-pixel { animation: none; } }
+
+.comparacao-memoria { grid-template-columns: 1fr auto 1fr; align-items: center; }
+.comparacao-fase3 .lado, .comparacao-memoria .lado { border-radius: 0; background: #102335; border: 2px solid #536b7a; }
+
+/* balão de fala do mascote na abertura */
+.fala-mascote { position: absolute; display: none; transform: translateY(-100%); width: max-content; max-width: 72%; box-sizing: border-box; padding: 6px 9px; background: #f4f4f4; color: #081723; border-radius: 3px; text-align: center; font: bold clamp(11px, 2.5vw, 14px)/1.25 ui-monospace, Consolas, monospace; box-shadow: 0 2px 0 rgba(0,0,0,.35); z-index: 1; }
+.fala-mascote::after { content: ""; position: absolute; top: 100%; left: var(--ponta, 50%); margin-left: -5px; border: 5px solid transparent; border-top-color: #f4f4f4; }
+
+/* a Bia ocupa o canto da tela na abertura: o pedido fica à direita dela */
+.abertura-pedido:not(.titulo-final) { text-align: left; padding: 0 4% 0 24%; top: 4%; }
+
+/* Uma pose pronta por vez, na mesma caixa dos renders; sem mistura de bordas ou display. */
+.console .pose-giro { display: none; position: absolute; top: -8.163%; left: -13.889%; width: 127.778%; height: 110.204%;
+  max-width: none; pointer-events: none; z-index: 0; }
+.console.girando .pose-giro { display: block; }
+
+/* botões do sistema agora no rodapé (reforma do layout) */
+@media (max-width: 700px) {
+  .rodape-jogo .controles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 100%; }
+  .rodape-jogo .controles .botao-mini { font-size: 11px; line-height: 1.15; padding: 2px 3px; min-width: 0; min-height: 44px; }
+}
+
+/* compactação (03/12) e botões só depois de ligar */
+.barra-jogo { gap: 4px; margin-bottom: 6px; }
+.cena { gap: 12px; }
+.tela-grande .cena { grid-template-columns: 230px minmax(0, 1fr) 250px; }
+.desligado .rodape-jogo .controles { display: none; }
+
+/* reforma v3: painéis sem rolagem; botões do sistema só com a tela grande aberta */
+.cena .painel { max-height: none; overflow: visible; }
+.desligado .rodape-jogo .controles { display: none; }
+.rodape-jogo .controles { display: none; }
+.tela-grande .rodape-jogo .controles { display: flex; }
+@media (max-width: 700px) { .tela-grande .rodape-jogo .controles { display: grid; } }
+.rodape-jogo { font-size: 12.5px; margin-top: 8px; }
+.rodape-jogo .controles { margin: 6px 0 2px; }
+
+
+/* ===== Celular (T1 a T3 e T6 do plano-celular-04-12) ===== */
+/* ---------- Comum (celular em pé e deitado) ---------- */
+@media (max-width: 700px), (max-height: 500px) {
+  #aviso-celular { display: none !important; }
+  body.modo-console.tela-grande { padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); overflow-x: hidden; }
+
+  /* T1: a regra de 3 colunas (console.css:687) vencia a do celular (console.css:251) */
+  .tela-grande .cena { grid-template-columns: minmax(0, 1fr) !important; gap: 0; }
+  .tela-grande .cena > .painel { display: none; }            /* vão para a gaveta (T4) */
+  .tela-grande .rodape-jogo .guia { display: none; }          /* texto de teclado não serve no toque */
+
+  /* T2: faixa de cima em 1-2 linhas */
+  .barra-jogo { gap: 3px; margin-bottom: 4px; }
+  .barra-jogo .etapa-missao { display: none; }
+  .barra-jogo .missao { width: 100%; font-size: 13px; padding: 3px 6px; gap: 6px; }
+  .barra-jogo .missao > .rotulo { display: none; }
+  .barra-jogo #pedido { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #bia-mini .retrato-bia { width: 28px; height: 28px; }
+  .barra-jogo .linha-buscas { flex-wrap: nowrap; gap: 6px; justify-content: space-between; width: 100%; }
+  .buscas { gap: 4px; flex: none; }
+  .buscas .rotulo { display: none; }
+  .buscas .bombas svg:not(:first-child) { display: none; }   /* 1 bombinha + "9 de 12" */
+  .buscas .contagem { font-size: 14px; white-space: nowrap; }
+  #barra-mochila { flex-wrap: nowrap; gap: 4px; min-width: 0; }
+  #barra-mochila .rotulo-mochila { font-size: 0; }            /* fica só o ícone */
+  #barra-mochila .espaco { width: 24px; height: 24px; }
+  #barra-mochila .espaco .icone-pixel { width: 18px; height: 18px; }
+  #barra-mochila .botao-resumir, #barra-mochila .botao-trocar { font-size: 0; padding: 2px 4px; min-height: 36px; min-width: 36px; }
+  #barra-mochila .botao-trocar::after { content: "⇄"; font-size: 18px; }
+  #barra-mochila .controle-dupla { font-size: 12px; margin: 0; padding: 1px 6px; white-space: nowrap; }
+  #barra-mochila .checklist-roteiro { display: none; }        /* vai para a gaveta */
+  .barra-jogo .dica-treino { font-size: 12px; padding: 3px 6px; }
+  .barra-jogo .dica-treino .pular { display: none; }
+
+  /* botões do sistema viram ícones pequenos, numa linha */
+  .tela-grande .rodape-jogo { margin: 0; }
+  .tela-grande .rodape-jogo .controles { display: flex !important; justify-content: center; gap: 6px; margin: 4px 0 0; }
+  .tela-grande .rodape-jogo .controles .botao-mini { font-size: 12px; min-height: 36px; padding: 2px 8px; }
+
+  /* T3: controles de toque */
+  .controles-grandes .sistema { display: none !important; }   /* Select/Start somem: Pausa e Pensamentos têm botão próprio */
+}
+
+/* ---------- Em pé (retrato) ---------- */
+@media (max-width: 700px) and (orientation: portrait) {
+  .tela-grande .palco-grande { gap: 8px; }
+  .tela-grande .controles-grandes {
+    max-width: none; width: 100%; grid-template-columns: 1fr auto; padding: 8px 14px;
+    background: transparent; border: 0; box-shadow: none;
+  }
+  .tela-grande .controles-grandes .direcional { width: 150px; height: 150px; grid-template: repeat(3, 50px) / repeat(3, 50px); }
+  .tela-grande .controles-grandes .acoes { gap: 18px; align-items: flex-end; }
+  .tela-grande .controles-grandes .acao { width: 64px; height: 64px; font-size: 22px; }
+  .tela-grande .controles-grandes .acao-b { margin-bottom: 40px; width: 52px; height: 52px; }
+}
+
+/* ---------- Deitado (paisagem): D-pad | mapa | A e B ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .tela-grande .barra-jogo { flex-direction: row; flex-wrap: nowrap; max-width: none; align-items: center; }
+  .tela-grande .barra-jogo .missao { flex: 1 1 auto; min-width: 0; }
+  .tela-grande .barra-jogo .linha-buscas { width: auto; flex: none; }
+  .tela-grande .barra-jogo .dica-treino { position: fixed; left: 50%; transform: translateX(-50%); bottom: 4px; z-index: 2; max-width: 60vw; }
+  .tela-grande .palco-grande {
+    display: grid !important; grid-template-columns: 1fr auto 1fr; grid-template-areas: "dpad mapa ab";
+    align-items: center; justify-items: center; gap: 8px;
+  }
+  .tela-grande .controles-grandes { display: contents !important; }
+  .tela-grande .palco-grande .tela-caixa { grid-area: mapa; }
+  .tela-grande .controles-grandes .direcional { grid-area: dpad; }
+  .tela-grande .controles-grandes .acoes { grid-area: ab; }
+  /* O jogo.js usa escala inteira (1x) aqui: este override só simula a escala nova (T5). */
+  /* botões do sistema: só o ícone, numa linha em cima do D-pad (o texto fica para o leitor de tela) */
+  .tela-grande .rodape-jogo { position: fixed; left: 6px; top: 50px; }
+  .tela-grande .rodape-jogo .controles .botao-mini { width: 40px; overflow: hidden; white-space: nowrap; text-align: left; padding: 2px 10px; }
+}
+
+/* Gaveta de pensamentos (celular) */
+#botao-gaveta { display: none; }
+@media (max-width: 700px), (max-height: 500px) {
+  #botao-gaveta { display: inline-block; }
+  body.gaveta .tela-grande .cena > .painel:last-child {
+    display: block !important; position: fixed; z-index: 60; left: 0; right: 0; bottom: 0;
+    max-height: 58vh; overflow-y: auto; margin: 0; border-radius: 12px 12px 0 0;
+    box-shadow: 0 -6px 24px rgba(0,0,0,.55);
+  }
+  body.gaveta .tela-grande .cena > .painel:last-child #caixa-pensamentos { display: block !important; max-height: none; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  body.gaveta .tela-grande .cena > .painel:last-child { left: auto; top: 0; width: 46vw; max-height: none; border-radius: 12px 0 0 12px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .tela-grande .rodape-jogo .controles { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .tela-grande .rodape-jogo .controles .botao-mini { width: 40px; height: 36px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .tela-grande .rodape-jogo .controles .botao-mini { font-size: 0; width: 38px; height: 32px; padding: 0; text-align: center; }
+  .tela-grande .rodape-jogo .controles .botao-mini::before { font-size: 16px; line-height: 32px; }
+  #botao-console::before { content: "⏻"; } #botao-gaveta::before { content: "💭"; } #botao-pausa::before { content: "⏸"; }
+  #botao-som::before { content: "🔊"; } #botao-musica::before { content: "♪"; }
+  .tela-grande .controles-grandes .direcional { align-self: end; margin-bottom: 6px; }
+}
+
+/* Botão de trocar IA/Bia: só nas missões em dupla e só no toque */
+.acao-trocar { display: none !important; }
+@media (max-width: 700px), (max-height: 500px) {
+  body.missao-dupla .acao-trocar { display: inline-flex !important; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; font-size: 22px; background: #ffd84a; color: #102335; border: 0; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  body.missao-dupla .controles-grandes .acoes { gap: 8px; }
+  body.missao-dupla .acao-trocar { width: 40px; height: 40px; font-size: 20px; margin-bottom: 14px; }
+  body.missao-dupla .controles-grandes .acao-b { width: 46px; height: 46px; }
+  body.missao-dupla .controles-grandes .acao-a { width: 58px; height: 58px; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .tela-grande .controles-grandes .acoes .acao-trocar { width: 40px; height: 40px; font-size: 20px; margin-bottom: 14px; }
+}
+
+/* ===== Entrada no celular (T13): console inteiro e PRESS START à vista, sem rolar ===== */
+@media (max-width: 700px) and (orientation: portrait) {
+  html, body.desligado { overflow: hidden; height: 100svh; }
+  .desligado .console.palco { width: min(86vw, calc((100svh - 330px) / 1.36)); margin-top: 70px; }
+  .desligado .cena .console.com-render { margin-bottom: 0; min-width: 0; }
+  .desligado .ligar-arcade { bottom: calc(10px + env(safe-area-inset-bottom)); gap: 6px; }
+  .desligado .arcade-arraste { font-size: 12px; padding: 3px 8px 3px 4px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  html, body.desligado { overflow: hidden; height: 100svh; }
+  .desligado .console.palco { width: calc((100svh - 140px) / 1.36); margin-top: 24px; }
+  .desligado .cena .console.com-render { margin-bottom: 0; min-width: 0; }
+  .desligado .ligar-arcade { position: fixed !important; left: auto !important; right: 12px; top: 48% !important; bottom: auto !important; margin: 0 !important; width: 230px; }
+  .desligado .arcade-seta { left: -40px; top: 14px; transform: none; }
+}
+
+/* Textos por aparelho */
+.so-toque { display: none; }
+@media (pointer: coarse) { .so-teclado { display: none; } .so-toque { display: inline; } .abertura-pular { font-size: 0; } .abertura-pular::before { content: "toque para pular ▸"; font-size: 12px; } }
+/* T11: botões principais das janelas sempre à vista no celular deitado */
+@media (max-height: 500px) {
+  .janela-caixa .botoes { position: sticky; bottom: 0; background: #0f1d33; padding: 8px 0 2px; }
+}

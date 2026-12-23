@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1320">
+  <title>Caça-Resposta · um jogo para entender como a IA pensa</title>
+  <meta name="description" content="Jogo gratuito de labirinto com bombas que ensina, de brincadeira, como uma inteligência artificial pensa.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta property="og:title" content="Caça-Resposta">
+  <meta property="og:description" content="Um jogo gratuito para entender como a IA pensa.">
+  <meta name="description" content="Jogo gratuito em pixel art: ajude um bonequinho a procurar pistas e descubra, jogando, como uma IA entende pedidos, busca informação e monta respostas.">
+  <!-- Estilos dos componentes do jogo (balões, janela da porta, painéis) + layout do console. -->
+  <link rel="stylesheet" href="../caca-resposta/estilo.css?v=36">
+  <link rel="stylesheet" href="console.css?v=38">
+</head>
+<body class="modo-console desligado">
+<div id="aviso-celular" role="note">Este jogo funciona melhor no computador, com teclado. No celular ainda está em construção.</div>
+<style>#aviso-celular{display:none;position:fixed;left:0;right:0;top:0;z-index:9999;background:#ffd84a;color:#102335;font:600 14px/1.3 system-ui,sans-serif;padding:8px 12px;text-align:center}@media (max-width:700px),(pointer:coarse){#aviso-celular{display:block}}</style>
+
+  <canvas id="estrelas" aria-hidden="true"></canvas>
+  <!-- Gabinete de entrada: decoração atrás do palco, sem controles adicionais. -->
+  <div class="entrada-arcade" aria-hidden="true">
+    <div class="arcade-fundo" aria-hidden="true">
+      <div class="arcade-estrelas estrelas-distantes" aria-hidden="true"></div>
+      <div class="arcade-estrelas estrelas-medias" aria-hidden="true"></div>
+      <div class="arcade-estrelas estrelas-proximas" aria-hidden="true"></div>
+      <div class="arcade-grade" aria-hidden="true"></div>
+      <div class="arcade-contato" aria-hidden="true"></div>
+      <canvas id="arcade-vida" aria-hidden="true"></canvas>
+    </div>
+    <div class="arcade-gabinete" aria-hidden="true">
+      <div class="arcade-travessa" aria-hidden="true">
+        <span class="arcade-letreiro" aria-hidden="true"><canvas id="arcade-titulo" width="156" height="16" aria-hidden="true" hidden></canvas><span id="arcade-titulo-alternativo" aria-hidden="true">CAÇA-RESPOSTA</span></span>
+      </div>
+      <span class="arcade-selo arcade-selo-esquerdo" aria-hidden="true"></span>
+      <span class="arcade-selo arcade-selo-direito" aria-hidden="true"></span>
+    </div>
+  </div>
+
+  <!-- Barra de cima: pedido, missão, buscas e botões (aparece quando o console liga). -->
+  <header class="barra-jogo revela" inert aria-hidden="true">
+    <p class="etapa-missao" id="etapa-missao"></p>
+    <div class="missao">
+      <span class="rotulo" title="O pedido é o que a pessoa pediu para a IA (em inglês chamam de prompt).">Pedido</span>
+      <span id="pedido"></span>
+    </div>
+    <div class="linha-buscas">
+      <div class="buscas" id="buscas"></div>
+    </div>
+    <p class="dica-treino" id="dica" hidden></p>
+  </header>
+
+  <main class="cena">
+    <aside class="painel revela" inert aria-hidden="true" aria-label="Rótulos dos blocos">
+      <h2>Rótulos dos blocos</h2>
+      <p class="explica">Blocos com plaquinha guardam informação. Os sem plaquinha são só entulho.</p>
+      <ul class="legenda" id="lista-legenda"></ul>
+      <p class="frente" id="frente">&nbsp;</p>
+      <h2 class="titulo-pistas">Pistas encontradas</h2>
+      <ol class="pistas" id="lista-pistas"></ol>
+    </aside>
+
+    <!-- O console Cuca-8 (desenho original, sem marcas de terceiros). -->
+    <section class="console palco com-render" aria-label="Console portátil Cuca-8">
+      <div class="antena" aria-hidden="true"><div class="lampada"></div></div>
+      <!-- Chave de liga/desliga no próprio corpo do console (deslizante, OFF/ON). -->
+      <button class="energia" id="energia" type="button" aria-label="Ligar o console" aria-pressed="false">
+        <span class="chave-rotulo">OFF</span><span class="chave-trilho"><span class="chave-pino"></span></span><span class="chave-rotulo">ON</span>
+      </button>
+      <div class="vidro">
+        <div class="visor tela-caixa">
+          <canvas id="tela" tabindex="-1" width="208" height="176" aria-label="Mapa do jogo"></canvas>
+          <div class="balao" id="balao" role="status" aria-live="polite"><span id="balao-texto"></span></div>
+          <div class="nuvem" id="nuvem" aria-hidden="true"><span id="nuvem-texto"></span></div>
+          <!-- Tela de abertura: o nome sendo datilografado ao ligar. -->
+          <div class="abertura" id="abertura" aria-hidden="true">
+            <canvas id="abertura-arte" width="208" height="176"></canvas>
+            <!-- Pedido (em cima), legenda (embaixo) e, no fim, o nome do jogo. -->
+            <p class="abertura-pedido" id="abertura-nome"></p>
+            <p class="abertura-legenda" id="abertura-sub"></p>
+            <p class="abertura-pular" id="abertura-pular">qualquer tecla pula ▸</p>
+            <!-- Créditos que sobem na tela, no ciclo de demonstração (como nos fliperamas). -->
+            <div class="abertura-creditos" id="abertura-creditos" hidden>
+              <div class="rolo">
+                <p class="cred-titulo">CAÇA-RESPOSTA</p>
+                <p class="cred-sub">um jogo feito por IAs<br>para entender IA</p>
+                <p><span>DIREÇÃO GERAL E CÓDIGO</span>Claude</p>
+                <p><span>DIREÇÃO DE ARTE</span>GPT</p>
+                <p><span>CENÁRIOS E NÍVEIS</span>Claude<br>ideias de Gemini e DeepSeek</p>
+                <p><span>ARTE 3D</span>Claude · Blender</p>
+                <p><span>SOM E MÚSICA</span>Claude</p>
+                <p><span>REVISÃO DE CÓDIGO</span>GPT · Claude Opus · Qwen</p>
+                <p><span>LEITOR LEIGO</span>Claude Haiku</p>
+                <p><span>RASCUNHO DO CONSOLE</span>Codex</p>
+                <p><span>PESQUISA</span>GPT · Perplexity · Gemini · Copilot</p>
+                <p><span>CO-CRIADOR</span>Arthur</p>
+                <p><span>CONSOLE</span>Cuca-8</p>
+                <p class="cred-sub">gratuito · código aberto</p>
+                <p class="cred-titulo">APERTE START</p>
+              </div>
+            </div>
+          </div>
+          <div class="desligada" id="desligada">
+            <span>Deslize a chave <b>ON</b><br><span class="so-teclado">ou aperte qualquer tecla</span><span class="so-toque">ou toque em PRESS START</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="marca" aria-hidden="true">Cuca-8</div>
+      <div class="direcional" role="group" aria-label="Controles de direção">
+        <button class="cima" data-tecla="ArrowUp" type="button" aria-label="Mover para cima"></button>
+        <button class="esquerda" data-tecla="ArrowLeft" type="button" aria-label="Mover para a esquerda"></button>
+        <span class="miolo" aria-hidden="true"></span>
+        <button class="direita" data-tecla="ArrowRight" type="button" aria-label="Mover para a direita"></button>
+        <button class="baixo" data-tecla="ArrowDown" type="button" aria-label="Mover para baixo"></button>
+      </div>
+      <div class="acoes" role="group" aria-label="Botões de ação">
+        <button class="acao acao-trocar" data-tecla="KeyQ" type="button" aria-label="Trocar entre a IA e a Bia">⇄</button>
+        <button class="acao acao-b" data-tecla="Escape" type="button" aria-label="B: voltar ou pausar">B</button>
+        <button class="acao acao-a" data-tecla="A" type="button" aria-label="A: bomba ou confirmar">A</button>
+      </div>
+      <div class="sistema">
+        <button data-tecla="KeyP" type="button" aria-label="Select: mostrar ou esconder os pensamentos">Select</button>
+        <button data-tecla="Escape" type="button" aria-label="Start: pausar">Start</button>
+      </div>
+      <div class="alto-falante" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </section>
+
+    <!-- Convite de arcade + botão real para ligar (toque, Enter ou Espaço). Some quando o console liga. -->
+    <div class="ligar-arcade" id="ligar-arcade">
+      <span class="arcade-seta" aria-hidden="true"></span>
+      <button class="ligar-botao" id="ligar-botao" type="button"><span class="pisca">PRESS START</span> · Ligar o Cuca-8</button>
+      <span class="arcade-arraste" aria-hidden="true"><svg class="arcade-mao" viewBox="0 0 12 14" width="24" height="28" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M4 0h2v6h1V3h2v3h1V5h2v6h-1v3H4v-2H2v-2H0V7h2v1h2z"/><path fill="#102335" d="M5 8h1v4H5zm3-1h1v5H8z"/></svg>ARRASTE O CONSOLE<br>PARA GIRAR</span>
+      <button class="inclinar" id="inclinar-celular" type="button" hidden>Toque aqui e incline o celular: o console gira</button>
+    </div>
+
+    <!-- Depois do mergulho, o mapa vem para cá, grande (o console some). -->
+    <div class="palco-grande" id="palco-grande">
+      <div class="tela-caixa" id="caixa-grande"></div>
+    </div>
+
+    <aside class="painel revela" inert aria-hidden="true" aria-label="Pensamentos e pistas">
+      <div class="titulo-pensamentos">
+        <h2>Pensamentos</h2>
+        <button class="botao-mini" id="botao-pensamentos" type="button" title="Atalho: tecla P">esconder</button>
+      </div>
+      <div id="caixa-pensamentos">
+        <p class="explica">O passo a passo do bonequinho, como uma IA faria (simulação simplificada).</p>
+        <ul class="pensamentos" id="lista-pensamentos"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="rodape-jogo">
+    <div class="controles">
+      <button class="botao-mini" id="botao-console" type="button" title="Sair da tela e voltar ao console">⏻ Console</button>
+      <button class="botao-mini" id="botao-gaveta" type="button" aria-pressed="false">💭 Pensamentos</button>
+      <button class="botao-mini" id="botao-pausa" type="button">⏸ Pausar (Esc)</button>
+      <button class="botao-mini" id="botao-som" type="button" aria-pressed="false">🔊 Som ligado (M)</button>
+      <button class="botao-mini" id="botao-musica" type="button" aria-pressed="true">♪ Música ligada (N)</button>
+    </div>
+    <p class="guia">Setas ou <b>WASD</b>: andar · <b>Espaço</b> (A): bomba · <b>Enter</b>: confirmar · <b>Esc</b> (B): voltar ou pausar · <b>R</b>: recomeçar · <b>M</b>/<b>N</b>: som e música</p>
+    <p class="aviso" id="aviso"></p>
+  </footer>
+  <script>
+    // Celular: os painéis ficam numa gaveta, aberta pelo botão 💭 (a tela é o mapa e os controles).
+    (function () {
+      var botao = document.getElementById("botao-gaveta");
+      if (!botao) return;
+      botao.addEventListener("click", function () {
+        var aberta = document.body.classList.toggle("gaveta");
+        botao.setAttribute("aria-pressed", aberta ? "true" : "false");
+        botao.textContent = aberta ? "✕ Fechar" : "💭 Pensamentos";
+        botao.blur();
+      });
+    })();
+  </script>
+
+  <!-- Janela da porta: montar a resposta e ver a reação de quem pediu. -->
+  <div class="janela" id="janela" hidden>
+    <div class="janela-caixa" id="janela-conteudo" role="dialog" aria-modal="true" aria-labelledby="titulo-janela" tabindex="-1"></div>
+  </div>
+
+  <!-- Scripts comuns (sem type="module"), os mesmos do jogo clássico. -->
+  <script src="../caca-resposta/js/fases.js?v=33"></script>
+  <script src="../caca-resposta/js/arte.js?v=18"></script>
+  <script src="../caca-resposta/js/bia.js?v=1"></script>
+  <script src="../caca-resposta/js/bia-corpo.js?v=1"></script>
+  <script src="../caca-resposta/js/chefe.js?v=1"></script>
+  <script src="../caca-resposta/js/esquecimento.js?v=1"></script>
+  <script src="../caca-resposta/js/guloso.js?v=1"></script>
+  <script src="../caca-resposta/js/arte-fase5.js?v=2"></script>
+  <script src="../caca-resposta/js/jogo.js?v=64"></script>
+  <script src="../caca-resposta/js/fonte-pixel.js?v=12b"></script>
+  <script src="giro.js?v=13"></script>
+  <script src="console.js?v=18"></script>
+  <script src="entrada-vida.js?v=9"></script>
+</body>
+</html>
